@@ -14,7 +14,7 @@ export const CONFIG = {
   // Stripe Payment Link for the founding lab pilot. Empty: the plan page offers an email instead.
   paymentLink: import.meta.env.VITE_PAYMENT_LINK || '',
   price: import.meta.env.VITE_PRICE || '$100',
-  priceNote: 'Founding lab pilot: your lab on Rheo for the spring 2027 semester, with setup help from our team.',
+  priceNote: 'Your lab on Rheo for the spring 2027 semester, set up and kept running with our team.',
   contactEmail: import.meta.env.VITE_CONTACT_EMAIL || '',
 };
 

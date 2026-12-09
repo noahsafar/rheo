@@ -3,6 +3,7 @@
 
 import { CONFIG } from './config.js';
 import { isJunk, uid } from './util.js';
+import { MAX_FILES } from './store.js';
 
 function fileRecord({ sourceId, path, size, modified, created, author, webUrl }) {
   const parts = path.split('/').filter(Boolean);
@@ -25,15 +26,20 @@ function fileRecord({ sourceId, path, size, modified, created, author, webUrl })
 
 // From <input type="file" webkitdirectory>: works for any folder on the computer,
 // including OneDrive, SharePoint, Google Drive or Box folders synced to it.
-export function readPickedFolder(fileList, sourceId) {
+export function readPickedFolder(fileList, sourceId, room = MAX_FILES) {
   const out = [];
+  let skipped = 0;
   for (const f of fileList) {
     const path = f.webkitRelativePath || f.name;
     if (isJunk(path)) continue;
+    if (out.length >= room) {
+      skipped++;
+      continue;
+    }
     out.push(fileRecord({ sourceId, path, size: f.size, modified: new Date(f.lastModified).toISOString() }));
   }
   const root = (fileList[0]?.webkitRelativePath || '').split('/')[0] || 'Folder';
-  return { root, files: out };
+  return { root, files: out, skipped };
 }
 
 // ---------- Microsoft 365 ----------
@@ -46,7 +52,7 @@ async function msalApp() {
     auth: {
       clientId: CONFIG.msClientId,
       authority: 'https://login.microsoftonline.com/common',
-      redirectUri: location.origin + location.pathname,
+      redirectUri: new URL('auth.html', location.origin + location.pathname).href,
     },
     cache: { cacheLocation: 'sessionStorage' },
   });
@@ -55,6 +61,9 @@ async function msalApp() {
 }
 
 const SCOPES = ['User.Read', 'Files.Read.All'];
+
+// Load the sign-in library ahead of the click, so the browser doesn't treat the sign-in window as a blocked popup.
+export const msWarm = () => msalApp().catch(() => {});
 
 export async function msToken() {
   const app = await msalApp();
@@ -87,7 +96,7 @@ export async function msListRoots(token) {
     graph(token, `/me/drive/sharedWithMe?$top=200`).catch(() => ({ value: [] })),
   ]);
   const rows = [];
-  for (const it of mine.value) if (it.folder) rows.push({ label: `My OneDrive / ${it.name}`, driveId: it.parentReference.driveId, itemId: it.id, name: it.name });
+  for (const it of mine.value) if (it.folder) rows.push({ label: `OneDrive / ${it.name}`, driveId: it.parentReference.driveId, itemId: it.id, name: it.name });
   for (const it of shared.value) {
     const r = it.remoteItem;
     if (r?.folder) rows.push({ label: `Shared with me / ${it.name}`, driveId: r.parentReference.driveId, itemId: r.id, name: it.name });
@@ -96,7 +105,7 @@ export async function msListRoots(token) {
 }
 
 // Walk a folder (breadth first, up to `max` files) and return file metadata only.
-export async function msReadFolder(token, root, sourceId, max = 3000, onProgress) {
+export async function msReadFolder(token, root, sourceId, max = MAX_FILES, onProgress) {
   const out = [];
   const queue = [{ driveId: root.driveId, itemId: root.itemId, path: root.name }];
   while (queue.length && out.length < max) {

@@ -10,6 +10,8 @@ export default function Disclose({ id }) {
   const saved = lab.answers?.[id] || {};
   const [a, setA] = useState(saved);
   const [status, setStatus] = useState('');
+  const [exported, setExported] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const timer = useRef();
   const latest = useRef(a);
   latest.current = a;
@@ -41,13 +43,20 @@ export default function Disclose({ id }) {
 
   const doExport = async () => {
     clearTimeout(timer.current);
-    const next = await act((l) => {
-      l.answers = l.answers || {};
-      l.answers[id] = latest.current;
-      l.exports = [{ invId: id, at: new Date().toISOString(), by: me.id, score: r.score }, ...(l.exports || [])];
-      return l;
-    }, `exported the disclosure package for ${inv.title} (readiness ${r.score})`);
-    await exportPackage(next, inv);
+    setExporting(true);
+    try {
+      const next = await act((l) => {
+        l.answers = l.answers || {};
+        l.answers[id] = latest.current;
+        l.exports = [{ invId: id, at: new Date().toISOString(), by: me.id, score: r.score }, ...(l.exports || [])];
+        return l;
+      }, `exported the disclosure package for ${inv.title} (readiness ${r.score})`);
+      setStatus('Saved');
+      await exportPackage({ ...lab, ...next, entries: lab.entries }, inv);
+      setExported(true);
+    } finally {
+      setExporting(false);
+    }
   };
 
   return (
@@ -76,7 +85,7 @@ export default function Disclose({ id }) {
             <label key={l.id} className="field inline">
               <span>
                 <b>{l.member.name}</b>{l.member.status === 'left' ? ' (left)' : ''}{' '}
-                <span className="muted small">{l.items.length} records{l.cats.length ? `: ${l.cats.join(', ')}` : ''}</span>
+                <span className="muted small">{l.items.length} record{l.items.length === 1 ? '' : 's'}{l.cats.length ? `: ${l.cats.join(', ')}` : ''}</span>
               </span>
               <input value={a.contrib?.[l.id] || ''} onChange={(e) => set({ contrib: { ...(a.contrib || {}), [l.id]: e.target.value } })} placeholder={l.cats.length ? `e.g. ${l.cats.join(', ').toLowerCase()}` : 'What they did'} />
             </label>
@@ -135,9 +144,20 @@ export default function Disclose({ id }) {
           <p className="small amber">Still open: {r.checks.filter((c) => c.status !== 'done').map((c) => c.label.toLowerCase()).join('; ')}. You can export now and Yale Ventures will see what's missing.</p>
         )}
         <div className="row">
-          <button className="btn primary" onClick={doExport}>Download package (.zip)</button>
+          <button className="btn primary" onClick={doExport} disabled={exporting}>{exporting ? 'Building…' : 'Download package (.zip)'}</button>
           <button className="btn" onClick={() => previewPackage(live, inv)}>Preview</button>
         </div>
+        {exported && (
+          <div className="callout done" role="status">
+            <p>
+              <b>Package downloaded.</b> Open the .html file inside to read or print it. To file it, start a submission with{' '}
+              <a href="https://ventures.yale.edu/yale-technologies/have-idea" target="_blank" rel="noreferrer">Yale Ventures</a> and attach the package, or paste your answers into their form.
+            </p>
+            <p className="small">
+              Want Rheo kept up to date for your whole lab? <a href="#/plan">See the founding lab pilot</a>.
+            </p>
+          </div>
+        )}
       </section>
     </div>
   );

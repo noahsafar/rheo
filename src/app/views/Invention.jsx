@@ -35,6 +35,8 @@ export default function Invention({ id }) {
     await act((l) => {
       l.inventions = l.inventions.filter((i) => i.id !== inv.id);
       delete l.matches[inv.id];
+      if (l.answers) delete l.answers[inv.id];
+      l.entries = (l.entries || []).map((e) => (e.invention === inv.id ? { ...e, invention: '' } : e));
       return l;
     }, `removed ${inv.title}`);
     go('');
@@ -48,7 +50,9 @@ export default function Invention({ id }) {
           <h1>{inv.title}</h1>
           {inv.summary && <p className="muted">{inv.summary}</p>}
           <p className="small muted">
-            {r.evidence.length} records · {led.length} contributors · keywords: {inv.keywords.join(', ')} · <a href={`#/edit/${inv.id}`}>Edit</a>
+            {r.evidence.length} record{r.evidence.length === 1 ? '' : 's'} · {led.length} contributor{led.length === 1 ? '' : 's'}
+            {inv.keywords?.length ? ` · looks for: ${inv.keywords.join(', ')}` : ''}
+            {inv.folders?.length ? ` · ${inv.folders.length} folder${inv.folders.length === 1 ? '' : 's'} picked` : ''} · <a href={`#/edit/${inv.id}`}>Edit</a>
           </p>
         </div>
         <div className="inv-actions">

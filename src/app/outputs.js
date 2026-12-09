@@ -34,7 +34,10 @@ export function disclosureSections(lab, inv) {
       id: 'contributors',
       label: '4. Contributors and what each did',
       text: led
-        .map((l) => `${l.member.name}${l.member.role === 'pi' ? ' (PI)' : ''}${l.member.status === 'left' ? ' (has left the lab)' : ''}: ${a.contrib?.[l.id] || (l.cats.length ? l.cats.join(', ') : 'contribution not described')}${l.first ? `. Records ${fmtDate(l.first)} to ${fmtDate(l.last)} (${l.items.length})` : ''}`)
+        .map((l) => {
+          const span = !l.first ? '' : isoDay(l.first) === isoDay(l.last) ? fmtDate(l.first) : `${fmtDate(l.first)} to ${fmtDate(l.last)}`;
+          return `${l.member.name}${l.member.role === 'pi' ? ' (PI)' : ''}${l.member.status === 'left' ? ' (has left the lab)' : ''}: ${(a.contrib?.[l.id] || '').trim() || (l.cats.length ? `records of ${l.cats.join(', ').toLowerCase()}` : 'contribution not described')}${l.first ? `. ${l.items.length} record${l.items.length === 1 ? '' : 's'}, ${span}` : ''}`;
+        })
         .join('\n'),
       note: 'Inventorship is decided by patent counsel. This lists everyone with confirmed records.',
     },
@@ -90,8 +93,8 @@ p{white-space:pre-wrap;margin:0}.empty{color:#a8640c}.note{color:#6f778a;font-si
 <h1>${esc(secs[0].text)}</h1>
 <div class="box"><b>Readiness ${r.score}/100.</b> ${gaps.length ? `Still open: ${gaps.map((g) => esc(g.label.toLowerCase())).join('; ')}.` : 'Every section of the record is complete.'} Every record below is linked to its original file or entry; Rheo keeps no copies.</div>
 ${r.checks.filter((c) => c.warn).map((c) => `<div class="box" style="border-color:#b3261e;color:#8c1d18"><b>Public disclosure.</b> ${esc(c.warn)}</div>`).join('')}
-${secs.slice(1).map((s) => `<h2>${esc(s.label)}</h2>${s.text ? `<p>${esc(s.text)}</p>` : '<p class="empty">Not answered yet.</p>'}${s.note ? `<p class="note">${esc(s.note)}</p>` : ''}`).join('\n')}
-<h2>11. Records index (${r.evidence.length})</h2>
+${secs.slice(1).map((s) => `<h2>${esc(s.label.replace(/^\d+\. /, ''))}</h2>${s.text ? `<p>${esc(s.text)}</p>` : '<p class="empty">Not answered yet.</p>'}${s.note ? `<p class="note">${esc(s.note)}</p>` : ''}`).join('\n')}
+<h2>Records index (${r.evidence.length})</h2>
 <table><thead><tr><th>#</th><th>Date</th><th>Record</th><th>Where</th><th>Shows</th><th>By</th></tr></thead><tbody>${rows}</tbody></table>
 <p class="note" style="margin-top:20px">Made with Rheo</p>
 </body></html>`;
@@ -214,7 +217,10 @@ export async function makeSlides(lab, entries, { author, title }) {
 // ---------- Weekly digest email ----------
 
 export function digestMailto({ lab, items, to, appUrl }) {
-  const lines = items.map((s, i) => `${i + 1}. ${s.file.name}\n   ${s.file.folder} · ${fmtDate(s.file.modified)} · looks like: ${CATEGORY[s.req]}\n   Why: ${s.why.join(', ')}\n   For: ${s.invTitle}`);
-  const body = `${items.length} file${items.length === 1 ? '' : 's'} Rheo thinks belong to your inventions this week. Confirm or skip each one in about five minutes:\n${appUrl}#/digest\n\n${lines.join('\n\n')}\n\nRheo reads only names, folders and dates. Nothing is added to the record until someone confirms it.`;
+  // Mail apps cut long links short, so the email lists the best few and points to the rest.
+  const top = items.slice(0, 8);
+  const lines = top.map((s, i) => `${i + 1}. ${s.file.name} (${fmtDate(s.file.modified)}) for ${s.inv.title}`);
+  const more = items.length - top.length;
+  const body = `${items.length} file${items.length === 1 ? ' looks' : 's look'} like ${items.length === 1 ? 'it belongs' : 'they belong'} to your inventions. Confirm or skip each one, about five minutes:\n${appUrl}#/digest\n\n${lines.join('\n')}${more > 0 ? `\n...and ${more} more` : ''}\n\nRheo reads only names, folders and dates. Nothing joins the record until someone confirms it.`;
   return `mailto:${encodeURIComponent(to || '')}?subject=${encodeURIComponent(`Rheo weekly digest: ${items.length} to confirm for ${lab.name}`)}&body=${encodeURIComponent(body)}`;
 }

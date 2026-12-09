@@ -66,5 +66,10 @@ begin
   return l.id;
 end $$;
 
+-- Signed-in people reach their own labs through the rules above; visitors who are not signed in reach nothing.
+grant select, update, delete on public.labs to authenticated;
+grant select on public.lab_members to authenticated;
+revoke all on public.labs, public.lab_members from anon;
+grant execute on function public.is_member(uuid) to authenticated;
 grant execute on function public.create_lab(text, text, jsonb) to authenticated;
 grant execute on function public.join_lab(text, text, text) to authenticated;

@@ -4,7 +4,7 @@ import { uid, downloadBlob, safeName } from '../util.js';
 import { store } from '../store.js';
 
 export default function LabPage() {
-  const { lab, me, act, busy, isPI, shared } = useLab();
+  const { lab, me, act, busy, isPI, shared, setError } = useLab();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [copied, setCopied] = useState(false);
@@ -26,7 +26,7 @@ export default function LabPage() {
     }, `marked ${lab.members.find((m) => m.id === id)?.name} as ${status === 'left' ? 'having left' : 'active'}`);
 
   const appUrl = location.origin + location.pathname;
-  const invite = `Join ${lab.name} on Rheo: open ${appUrl}, sign in with your Yale email, and enter the lab code ${lab.joinCode}. Log what you do in a sentence and Rheo turns it into your lab meeting slides.`;
+  const invite = `Join ${lab.name} on Rheo: open ${appUrl}, create an account, and enter the lab code ${lab.joinCode}. Log what you do in a sentence and Rheo turns it into your lab meeting slides.`;
 
   return (
     <div className="page">
@@ -71,7 +71,7 @@ export default function LabPage() {
 
       <section className="card">
         <h2>Plan</h2>
-        <p>{lab.plan?.status === 'paid' ? 'Founding lab pilot. Thank you!' : 'Free while you try it.'} <a href="#/plan">See the plan</a></p>
+        <p>{lab.plan?.status === 'paid' ? 'Founding lab pilot. Thank you!' : 'Free while you try it.'} <a href="#/plan">See the founding lab pilot</a></p>
       </section>
 
       <section className="card">
@@ -84,8 +84,15 @@ export default function LabPage() {
               <input ref={fileIn} type="file" accept="application/json" hidden onChange={async (e) => {
                 const f = e.target.files?.[0];
                 if (!f) return;
-                const data = JSON.parse(await f.text());
-                if (!data.members || !data.files) return alert('That file is not a Rheo lab.');
+                e.target.value = '';
+                let data;
+                try {
+                  data = JSON.parse(await f.text());
+                } catch {
+                  data = null;
+                }
+                if (!data?.members || !Array.isArray(data.files)) return setError('That file is not a Rheo lab download.');
+                if (!confirm(`Replace everything in ${lab.name} with the contents of ${f.name}?`)) return;
                 await act(() => ({ ...data, id: lab.id }), 'restored lab data from a file');
               }} />
               <button className="btn small quiet" onClick={() => fileIn.current.click()}>Restore from a file</button>

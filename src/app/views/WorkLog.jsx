@@ -18,7 +18,7 @@ const VIS = [
 ];
 
 export default function WorkLog() {
-  const { lab, me, act, busy, isPI, shared } = useLab();
+  const { lab, me, act, busy, shared } = useLab();
   const blank = { did: '', result: '', worked: '', type: 'experiment', invention: '', visibility: 'lab', date: today(), next: '', author: me.id };
   const [e, setE] = useState(blank);
   const [more, setMore] = useState(false);
@@ -26,9 +26,10 @@ export default function WorkLog() {
   const [picked, setPicked] = useState(null);
   const [making, setMaking] = useState(false);
 
-  const canSee = (x) => x.author === me.id || x.visibility === 'lab' || (x.visibility === 'pi' && isPI);
-  const entries = (lab.entries || []).filter(canSee).sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
+  // The lab from context already holds only the entries this person may see.
+  const entries = [...(lab.entries || [])].sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
   const slideSource = entries.filter((x) => x.author === who);
+  // Start with the last two weeks ticked: what a lab meeting usually covers.
   const recent = slideSource.filter((x) => new Date(x.date) >= new Date(Date.now() - 14 * 864e5)).map((x) => x.id);
   const chosen = picked ?? recent;
   const nameOf = (id) => lab.members.find((m) => m.id === id)?.name || 'Someone';

@@ -3,14 +3,13 @@ import { readiness, pendingCount, fmtDate } from '../record.js';
 import { Score } from './bits.jsx';
 
 export default function Home() {
-  const { lab, me, isPI } = useLab();
-  const pending = lab.inventions.reduce((n, inv) => n + pendingCount(lab, inv), 0);
+  const { lab, me, isPI, pending } = useLab();
   const confirmed = Object.values(lab.matches || {}).reduce((n, m) => n + Object.values(m).filter((x) => x.status === 'confirmed').length, 0);
   const steps = [
     { done: lab.files.length > 0, title: 'Connect your lab\'s files', text: lab.files.length ? `${lab.files.length.toLocaleString()} files from ${lab.sources.length} source${lab.sources.length === 1 ? '' : 's'}` : 'Pick a folder or sign in to OneDrive. Rheo reads names and dates only.', href: '#/connect', cta: 'Connect files' },
     { done: lab.inventions.length > 0, title: 'Name an invention', text: lab.inventions.length ? lab.inventions.map((i) => i.title).join(', ') : 'Give it a name and a few keywords. Rheo looks for files that match.', href: '#/new', cta: 'Name an invention' },
-    { done: lab.inventions.length > 0 && pending === 0 && confirmed > 0, title: 'Confirm what Rheo found', text: pending ? `${pending} suggestion${pending === 1 ? '' : 's'} waiting, about ${Math.max(1, Math.round(pending / 2.5))} minute${pending > 3 ? 's' : ''}` : confirmed ? `${confirmed} records confirmed` : 'Nothing to confirm yet', href: '#/digest', cta: 'Open this week\'s digest' },
-    { done: (lab.exports || []).length > 0, title: 'Answer the questions and export', text: (lab.exports || []).length ? `Last package ${fmtDate(lab.exports[0].at)}` : 'Rheo fills in what it knows. You download a package for Yale Ventures.', href: lab.inventions[0] ? `#/disclose/${lab.inventions[0].id}` : '#/new', cta: 'Disclose' },
+    { done: lab.inventions.length > 0 && pending === 0 && confirmed > 0, title: 'Confirm what Rheo found', text: pending ? `${pending.toLocaleString()} suggestion${pending === 1 ? '' : 's'} waiting. The best 12 take about five minutes.` : confirmed ? `${confirmed.toLocaleString()} record${confirmed === 1 ? '' : 's'} confirmed` : 'Rheo shows the files it thinks belong, and you confirm or skip each one.', href: '#/digest', cta: 'Open this week\'s digest' },
+    { done: (lab.exports || []).length > 0, title: 'Answer the questions and export', text: (lab.exports || []).length ? `Last package downloaded ${fmtDate(lab.exports[0].at)}` : 'Rheo fills in what it knows. You download a package for Yale Ventures.', href: lab.inventions[0] ? `#/disclose/${lab.inventions[0].id}` : '#/new', cta: 'Answer and export' },
   ];
   const next = steps.find((s) => !s.done);
 

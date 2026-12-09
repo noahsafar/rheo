@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { store } from './store.js';
 import { SHARED } from './config.js';
 import Welcome from './views/Welcome.jsx';
@@ -11,16 +11,18 @@ import Disclose from './views/Disclose.jsx';
 import WorkLog from './views/WorkLog.jsx';
 import LabPage from './views/LabPage.jsx';
 import Plan from './views/Plan.jsx';
-import { pendingCount } from './record.js';
+import { allSuggestions } from './record.js';
 
 const Ctx = createContext(null);
 export const useLab = () => useContext(Ctx);
 
+const readHash = () => location.hash.replace(/^#\/?/, '');
+
 function useHash() {
-  const [hash, setHash] = useState(location.hash.replace(/^#\/?/, ''));
+  const [hash, setHash] = useState(readHash());
   useEffect(() => {
     const on = () => {
-      setHash(location.hash.replace(/^#\/?/, ''));
+      setHash(readHash());
       window.scrollTo(0, 0);
     };
     addEventListener('hashchange', on);
@@ -34,6 +36,11 @@ export const go = (path) => {
 };
 
 const LAST_LAB = 'rheo-last-lab';
+
+// Stripe can only send people back to a plain URL, so "?paid=1" before the # is moved into the app's own route.
+if (/[?&]paid=1/.test(location.search)) {
+  history.replaceState(null, '', location.pathname + '#/plan?paid=1');
+}
 
 export default function App() {
   const [me, setMe] = useState(undefined);
@@ -50,16 +57,15 @@ export default function App() {
     setLabs(list);
     const want = localStorage.getItem(LAST_LAB);
     const pick = list.find((l) => l.id === want) || list[0];
-    if (pick) setLab(await store.getLab(pick.id));
+    setLab(pick ? await store.getLab(pick.id) : null);
   }, []);
 
   useEffect(() => {
-    // Stripe sends people back with ?paid=1 after checkout.
     store
       .session()
       .then(async (user) => {
-        setMe(user || null);
         await loadLabs(user);
+        setMe(user || null);
       })
       .catch((e) => {
         setError(e.message);
@@ -68,15 +74,16 @@ export default function App() {
   }, [loadLabs]);
 
   // In a shared lab, pick up colleagues' changes every 20 seconds.
+  const version = lab?._version;
   useEffect(() => {
     if (!SHARED || !lab?.id) return;
     const t = setInterval(async () => {
       if (document.hidden) return;
-      const fresh = await store.getLab(lab.id).catch(() => null);
-      if (fresh && fresh.updatedAt !== lab.updatedAt) setLab(fresh);
+      const v = await store.version(lab.id).catch(() => version);
+      if (v && v !== version) setLab((await store.getLab(lab.id).catch(() => null)) || lab);
     }, 20000);
     return () => clearInterval(t);
-  }, [lab?.id, lab?.updatedAt]);
+  }, [lab?.id, version]);
 
   const act = useCallback(
     async (fn, note) => {
@@ -92,14 +99,29 @@ export default function App() {
         setLab(next);
         return next;
       } catch (e) {
-        setError(e.message);
+        setError(e.message || 'That change could not be saved.');
         throw e;
       } finally {
         setBusy(false);
       }
     },
-    [lab, me]
+    [lab?.id, me?.id]
   );
+
+  const meMember = lab?.members.find((m) => m.id === me?.id);
+  const isPI = !SHARED || meMember?.role === 'pi';
+
+  // What this person may see: in a shared lab, "Only me" entries stay with their author
+  // and "Me and the PI" entries with the author and the PI. Everything computed from the lab uses this view.
+  const view = useMemo(() => {
+    if (!lab || !SHARED) return lab;
+    return {
+      ...lab,
+      entries: (lab.entries || []).filter((e) => e.author === me?.id || e.visibility === 'lab' || (e.visibility === 'pi' && isPI)),
+    };
+  }, [lab, me?.id, isPI]);
+
+  const pending = useMemo(() => (view ? allSuggestions(view).length : 0), [view?.files, view?.inventions, view?.matches]);
 
   const openLab = async (id) => {
     localStorage.setItem(LAST_LAB, id);
@@ -109,8 +131,8 @@ export default function App() {
   };
 
   const signedIn = async (user) => {
-    setMe(user);
     await loadLabs(user);
+    setMe(user);
   };
 
   const signOut = async () => {
@@ -118,66 +140,65 @@ export default function App() {
     setMe(null);
     setLab(null);
     setLabs([]);
+    go('');
   };
 
   if (me === undefined) return <div className="loading">Loading Rheo…</div>;
   if (!me || !lab || route === 'labs')
-    return <Welcome me={me} labs={labs} onSignedIn={signedIn} onOpen={openLab} onSignOut={signOut} error={error} />;
+    return <Welcome me={me} labs={labs} current={lab} onSignedIn={signedIn} onOpen={openLab} onSignOut={signOut} error={error} />;
 
-  const meMember = lab.members.find((m) => m.id === me.id);
-  const isPI = !SHARED || meMember?.role === 'pi';
-  const pending = lab.inventions.reduce((n, inv) => n + pendingCount(lab, inv), 0);
-
-  let view;
+  let viewEl;
   switch (route) {
     case 'connect':
-      view = <Connect />;
+      viewEl = <Connect />;
       break;
     case 'new':
-      view = <InventionForm />;
+      viewEl = <InventionForm key="new" />;
       break;
     case 'edit':
-      view = <InventionForm id={params[0]} />;
+      viewEl = <InventionForm key={params[0]} id={params[0]} />;
       break;
     case 'digest':
-      view = <Digest />;
+      viewEl = <Digest />;
       break;
     case 'inv':
-      view = <Invention id={params[0]} />;
+      viewEl = <Invention key={params[0]} id={params[0]} />;
       break;
     case 'disclose':
-      view = <Disclose id={params[0]} />;
+      viewEl = <Disclose key={params[0]} id={params[0]} />;
       break;
     case 'log':
-      view = <WorkLog />;
+      viewEl = <WorkLog />;
       break;
     case 'lab':
-      view = <LabPage />;
+      viewEl = <LabPage />;
       break;
     case 'plan':
-      view = <Plan />;
+      viewEl = <Plan />;
       break;
     default:
-      view = <Home />;
+      viewEl = <Home />;
   }
 
   const nav = [
     ['', 'Home'],
     ['connect', 'Files'],
-    ['digest', pending ? `Confirm (${pending})` : 'Confirm'],
+    ['digest', pending ? `Confirm (${pending > 99 ? '99+' : pending})` : 'Confirm'],
     ['log', 'Work log'],
     ['lab', 'Lab'],
   ];
+  const active = { new: '', edit: '', inv: '', disclose: '', plan: 'lab' }[route] ?? route;
 
   return (
-    <Ctx.Provider value={{ lab, me, isPI, act, busy, setError, shared: SHARED }}>
+    <Ctx.Provider value={{ lab: view, me, isPI, act, busy, setError, shared: SHARED, pending }}>
+      <a className="skip" href="#main">Skip to content</a>
       <header className="top">
         <a className="brand" href="#/">
           <Logo /> Rheo
         </a>
-        <nav>
+        <nav aria-label="Main">
           {nav.map(([r, label]) => (
-            <a key={r} href={`#/${r}`} className={route === r || (r === '' && !route) ? 'on' : ''}>
+            <a key={r} href={`#/${r}`} className={active === r ? 'on' : ''} aria-current={active === r ? 'page' : undefined}>
               {label}
             </a>
           ))}
@@ -192,24 +213,23 @@ export default function App() {
           {error} <button className="link" onClick={() => setError('')}>Dismiss</button>
         </div>
       )}
-      <main>{view}</main>
+      <main id="main">{viewEl}</main>
       <footer className="foot">
         <span>
-          {SHARED ? 'Saved to your lab. Everyone in the lab sees the same record.' : 'Saved in this browser.'} Rheo stores file names, folders and dates, never file contents.
+          {SHARED ? 'Saved to your lab. Everyone in the lab sees the same record.' : 'Saved in this browser.'} Rheo keeps file names, folders and dates, never file contents.
         </span>
         <span>
-          <a href="#/plan">Plan</a> · <a href="./prototype.html">Design prototype</a> · <button className="link" onClick={signOut}>Sign out</button>
+          <a href="#/plan">Founding lab pilot</a> · <a href="./prototype.html">Design prototype</a> · <button className="link" onClick={signOut}>Sign out</button>
         </span>
       </footer>
     </Ctx.Provider>
   );
 }
 
-export function Logo() {
+export function Logo({ size = 22 }) {
   return (
-    <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="var(--stain)" />
-      <path d="M7 21c4-8 7 2 11-6s5-4 7-4" stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M2 5c6 0 8 7 20 7M2 12h20M2 19c6 0 8-7 20-7" fill="none" stroke="var(--stain)" strokeWidth="2.4" strokeLinecap="round" />
     </svg>
   );
 }
