@@ -2,11 +2,43 @@
 
 Rheo builds the record behind a lab's inventions from the tools the lab already uses, so the handoff to the tech transfer office takes days instead of a last-minute hunt for missing files.
 
-This repo is the first prototype, running on a synthetic lab. Every person, file and invention in it is invented.
+**Use it:** https://noahsafar.github.io/rheo/ (no install, no special access).
 
-**Try it in your browser:** https://noahsafar.github.io/rheo/ (no install). The lab page has a four-step guide that takes about five minutes.
+## The working MVP
 
-How we chose this design, from constraints to the options we explored, is in [docs/solution-space.md](docs/solution-space.md).
+The app at the link above runs the core flow on real files:
+
+1. **Connect files.** Pick any folder on your computer (a synced OneDrive, SharePoint, Google Drive or Box folder works), or sign in to Microsoft 365 and pick a OneDrive or SharePoint folder. Rheo reads names, folders, sizes, dates and (from Microsoft 365) authors and links. It never opens or uploads a file.
+2. **Name an invention** with a few keywords. Rheo previews how many files match.
+3. **Confirm the weekly digest.** Up to 12 suggestions per invention, each saying why it matched. Confirm, skip, or fix the type and the person. "Email this digest" drafts the email.
+4. **See the record.** Readiness score against the disclosure form's seven sections, each gap with its fix, a dated timeline, a contributor ledger, and a warning with the patent deadline when something was made public.
+5. **Disclose and export.** Ten plain questions, prefilled from the record, saved as you type. Download a package: a printable disclosure, a records index (CSV) and structured intake data (JSON).
+6. **Work log and slides.** Members log work in a sentence; entries tagged to an invention become dated records on it, and turn into a real PowerPoint for lab meeting.
+7. **Founding lab pilot.** The Plan page takes payment through a Stripe Payment Link.
+
+No lab files handy? "Try Rheo on a sample lab folder" on the first screen, or download the sample folder as a zip from the Files page and connect it like a real folder.
+
+### Where data is saved
+
+- With no settings, everything is saved in the browser (localStorage), and can be downloaded or restored from the Lab page.
+- With Supabase settings, labs are saved in Supabase: the PI signs in by email link, shares a lab code, and members join the same lab. Run `supabase/schema.sql` once in the Supabase SQL editor.
+
+### Settings
+
+Set these in `.env.production` (all are public values):
+
+| Variable | Turns on |
+|---|---|
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Accounts and shared labs |
+| `VITE_MS_CLIENT_ID` | Microsoft 365 sign-in (Azure app registration, SPA redirect `https://noahsafar.github.io/rheo/`, delegated `Files.Read.All`) |
+| `VITE_PAYMENT_LINK`, `VITE_PRICE` | The pilot checkout button. Set the link's after-payment redirect to `https://noahsafar.github.io/rheo/#/plan?paid=1` |
+
+### Code
+
+- `src/app/` is the MVP app: `record.js` (matching, readiness, ledger), `sources.js` (folder, Microsoft 365, sample), `outputs.js` (package, slides, digest email), `store.js` (browser or Supabase), `views/`.
+- The earlier design prototype on a synthetic lab is still at [prototype.html](https://noahsafar.github.io/rheo/prototype.html), from `src/App.jsx` and friends.
+
+How we chose this design is in [docs/solution-space.md](docs/solution-space.md).
 
 The Versatilists: Bryn, Noah, Pola, Yuto.
 
@@ -23,7 +55,11 @@ Then open the address it prints (usually http://localhost:5173).
 
 `npm run build` makes a static site in `dist/` that can be hosted anywhere. Every push to `main` publishes it to GitHub Pages through `.github/workflows/pages.yml`.
 
-## What the prototype shows
+## The design prototype
+
+Everything below describes `prototype.html`, the clickable design on a synthetic lab.
+
+### What the prototype shows
 
 | Screen | What it demonstrates |
 |---|---|
