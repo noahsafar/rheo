@@ -2,11 +2,51 @@
 
 Rheo builds the record behind a lab's inventions from the tools the lab already uses, so the handoff to the tech transfer office takes days instead of a last-minute hunt for missing files.
 
-This repo is the first prototype, running on a synthetic lab. Every person, file and invention in it is invented.
+**Use it:** https://noahsafar.github.io/rheo/ (no install, no special access).
 
-**Try it in your browser:** https://noahsafar.github.io/rheo/ (no install). The lab page has a four-step guide that takes about five minutes.
+## The working MVP
 
-How we chose this design, from constraints to the options we explored, is in [docs/solution-space.md](docs/solution-space.md).
+The app at the link above runs the core flow on real files:
+
+1. **Connect files.** Pick any folder on your computer (a synced OneDrive, SharePoint, Google Drive or Box folder works), or sign in to Microsoft 365 and pick a OneDrive folder. Rheo reads names, folders, sizes, dates and (from Microsoft 365) authors and links. It never opens or uploads what is inside a file.
+2. **Name an invention** with a few words to look for, or by picking the folders that belong to it. Rheo previews how many files match.
+3. **Confirm the weekly digest.** The best 12 suggestions, each saying why it matched. Confirm, skip, or fix the type and the person. The rest is grouped by folder so a whole folder can be settled at once. "Email this digest" drafts the email.
+4. **See the record.** A readiness score against the seven things a disclosure needs, each gap with its fix, a dated timeline, a contributor ledger, and a warning with the patent deadline when something was made public.
+5. **Disclose and export.** Ten plain questions, prefilled from the record, saved as you type. Download a package: a printable disclosure, a records index (CSV) and structured intake data (JSON).
+6. **Work log and slides.** Members log work in a sentence; entries tagged to an invention become dated records on it, and turn into a real PowerPoint for lab meeting.
+7. **Founding lab pilot.** The pilot page takes payment through a Stripe Payment Link.
+
+No lab files handy? Choose "Try Rheo on a sample lab folder" on the first screen, or download the sample folder as a zip from the Files page and connect it like a real folder.
+
+### Where data is saved
+
+- With no settings, everything is saved in the browser (IndexedDB), up to 20,000 files per lab, and can be downloaded or restored from the Lab page.
+- With Supabase settings, labs are saved in Supabase: people create an account with an email and password, the PI shares a lab code, and members join the same lab (up to 5,000 files per lab). "Only me" and "Me and the PI" work entries are hidden from other members in the app.
+
+### Settings
+
+Set these in `.env.production` (all are public values):
+
+| Variable | Turns on | Set-up |
+|---|---|---|
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Accounts and shared labs | Run `supabase/schema.sql` once in the Supabase SQL editor. Under Authentication, Sign In / Providers, Email, turn off "Confirm email" (Supabase's built-in mailer only writes to the project's own team). |
+| `VITE_MS_CLIENT_ID` | Microsoft 365 sign-in | Azure app registration, single-page application redirect `https://noahsafar.github.io/rheo/auth.html`, delegated permissions `User.Read` and `Files.Read.All`. |
+| `VITE_PAYMENT_LINK`, `VITE_PRICE` | The pilot checkout button | In the Payment Link's settings, after payment, send people to `https://noahsafar.github.io/rheo/?paid=1`. Stripe's dashboard is the record of who paid. |
+
+### Known limits
+
+- The export follows the questions every university disclosure form asks. Yale Ventures' own form sits behind Yale sign-in, so it has not been checked field by field yet.
+- The digest email is drafted in your mail app; Rheo does not send email by itself.
+- A folder on a computer is re-read when you choose it again. Microsoft 365 folders have a "Check for new files" button.
+- In a shared lab every member can read the lab's saved data through Supabase, so the "Only me" setting is a courtesy of the app, not a lock.
+
+### Code and tests
+
+- `src/app/` is the MVP app: `record.js` (matching, readiness, ledger), `sources.js` (folder, Microsoft 365, sample), `outputs.js` (package, slides, digest email), `store.js` (browser or Supabase), `views/`.
+- `npm test` checks the matching and readiness rules (`tests/record.test.js`).
+- The earlier design prototype on a synthetic lab is still at [prototype.html](https://noahsafar.github.io/rheo/prototype.html), from `src/App.jsx` and friends.
+
+How we chose this design is in [docs/solution-space.md](docs/solution-space.md).
 
 The Versatilists: Bryn, Noah, Pola, Yuto.
 
@@ -23,7 +63,11 @@ Then open the address it prints (usually http://localhost:5173).
 
 `npm run build` makes a static site in `dist/` that can be hosted anywhere. Every push to `main` publishes it to GitHub Pages through `.github/workflows/pages.yml`.
 
-## What the prototype shows
+## The design prototype
+
+Everything below describes `prototype.html`, the clickable design on a synthetic lab.
+
+### What the prototype shows
 
 | Screen | What it demonstrates |
 |---|---|

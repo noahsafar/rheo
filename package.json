@@ -3,14 +3,18 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Rheo prototype: builds a lab's invention record from the tools it already uses.",
+  "description": "Rheo: builds a lab's invention record from the tools it already uses.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "generate": "node scripts/generate-lab.mjs"
+    "generate": "node scripts/generate-lab.mjs",
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {
+    "@azure/msal-browser": "^5.31.1",
+    "@supabase/supabase-js": "^2.120.0",
+    "jszip": "^3.10.2",
     "pptxgenjs": "^3.12.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
