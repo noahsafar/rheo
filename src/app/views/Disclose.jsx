@@ -23,13 +23,21 @@ export default function Disclose({ id }) {
       l.answers[id] = next;
       return l;
     }).then(() => setStatus('Saved'));
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => () => {
+    if (timer.current) {
+      clearTimeout(timer.current);
+      save(latest.current);
+    }
+  }, []);
   const set = (patch) => {
     const next = { ...latest.current, ...patch };
     setA(next);
     setStatus('Saving…');
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => save(next), 700);
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      save(next);
+    }, 700);
   };
 
   if (!inv) return <div className="page"><p>Not found. <a href="#/">Go home</a></p></div>;
