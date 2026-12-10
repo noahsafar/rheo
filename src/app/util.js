@@ -15,4 +15,7 @@ export function downloadBlob(filename, blob) {
 }
 
 export const safeName = (s) => (s || 'Rheo').replace(/[\\/:*?"<>|]+/g, '-').slice(0, 80);
-export const today = () => new Date().toISOString().slice(0, 10);
+export const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
