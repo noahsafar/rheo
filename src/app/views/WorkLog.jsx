@@ -173,7 +173,7 @@ export default function WorkLog() {
                 ))}
               </ul>
               <button className="btn primary" disabled={!chosen.length || making} onClick={slides}>
-                {making ? 'Making slides…' : `Download slides (${chosen.length} entries)`}
+                {making ? 'Making slides…' : `Download slides (${chosen.length} ${chosen.length === 1 ? 'entry' : 'entries'})`}
               </button>
             </>
           )}
