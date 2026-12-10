@@ -53,11 +53,13 @@ export default function WorkLog() {
     setPicked(null);
   };
 
-  const remove = (id) =>
-    act((l) => {
+  const remove = (id) => {
+    if (!confirm("Delete this entry? This can't be undone.")) return;
+    return act((l) => {
       l.entries = l.entries.filter((x) => x.id !== id);
       return l;
     });
+  };
 
   const slides = async () => {
     setMaking(true);
