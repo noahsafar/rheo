@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useLab } from '../App.jsx';
-import { downloadBlob, safeName } from '../util.js';
+import { safeName } from '../util.js';
 import { JOB_KINDS, JOB_RANGES, jobEntries, jobText, jobTips, jobProfile, undisclosed } from '../jobs.js';
-import { MemberSelect } from './bits.jsx';
+import { MemberSelect, Draft } from './bits.jsx';
 
 // "Jobs": turn the work a person logged into job materials.
 // In a shared lab each person sees only their own. In a lab kept in one browser, whoever keeps it can pick the person.
@@ -14,8 +14,6 @@ export default function Jobs() {
   const [who, setWho] = useState(shared || count(me.id) || !count(busiest?.id) ? me.id : busiest.id);
   const [kind, setKind] = useState('cv');
   const [range, setRange] = useState('any');
-  const [edited, setEdited] = useState(null);
-  const [copied, setCopied] = useState(false);
 
   const member = lab.members.find((m) => m.id === who) || lab.members.find((m) => m.id === me.id);
   const own = member.id === me.id;
@@ -23,14 +21,6 @@ export default function Jobs() {
   const entries = jobEntries(lab, member.id, range);
   const k = JOB_KINDS.find((x) => x.id === kind);
   const text = jobText(kind, { lab, member, entries });
-  const key = `${member.id}|${kind}|${range}|${text}`;
-  const [last, setLast] = useState(key);
-  // A new person, kind, range or entry starts the draft over. Edits are kept until then.
-  if (key !== last) {
-    setLast(key);
-    setEdited(null);
-  }
-  const value = edited ?? text;
   const warn = undisclosed(lab, entries);
   const tips = jobTips(entries);
   const whose = own ? 'your' : `${jobProfile(lab, member).first}'s`;
@@ -77,35 +67,7 @@ export default function Jobs() {
                   Job materials sent outside the lab can count as a public disclosure and limit patent rights, so ask your PI before sharing unpublished results.
                 </p>
               )}
-              <textarea
-                className="draft"
-                rows={Math.min(22, Math.max(5, value.split('\n').reduce((n, line) => n + 1 + Math.floor(line.length / 70), 1)))}
-                value={value}
-                onChange={(e) => setEdited(e.target.value)}
-                aria-label="Draft you can edit"
-              />
-              <div className="row">
-                <button
-                  className="btn primary"
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(value);
-                    } catch {
-                      /* clipboard blocked: the text can still be selected and copied by hand */
-                    }
-                    setCopied(true);
-                    setTimeout(() => setCopied(false), 2000);
-                  }}
-                >
-                  {copied ? 'Copied' : 'Copy'}
-                </button>
-                <button className="btn" onClick={() => downloadBlob(`${safeName(member.name)} - ${k.file}.txt`, new Blob([value + '\n'], { type: 'text/plain' }))}>
-                  Download (.txt)
-                </button>
-                {edited !== null && (
-                  <button className="link small" onClick={() => setEdited(null)}>Start over from the entries</button>
-                )}
-              </div>
+              <Draft key={`${member.id}|${kind}|${range}`} text={text} fileName={`${safeName(member.name)} - ${k.file}.txt`} />
               <p className="muted small">
                 Built from {whose} {entries.length} {entries.length === 1 ? 'entry' : 'entries'}. Add publications, talks and awards yourself.
               </p>

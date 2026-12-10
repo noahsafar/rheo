@@ -21,11 +21,11 @@ export const JOB_RANGES = [
   ['365', 'Last 12 months'],
 ];
 
-const clean = (s) => (s || '').trim().replace(/[.\s]+$/, '');
+export const clean = (s) => (s || '').trim().replace(/[.\s]+$/, '');
 // Lowercase only an ordinary capitalized first word, so "Ran qPCR" becomes "ran qPCR" but "PEDOT", "PhD" and "qPCR" stay.
-const lowerFirst = (s) => (/^(A|An|[A-Z][a-z]+)\b/.test(s) && !/^[A-Z][a-z]*[A-Z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
-const upperFirst = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
-const chrono = (xs) => [...xs].sort((a, b) => (a.date + (a.createdAt || '')).localeCompare(b.date + (b.createdAt || '')));
+export const lowerFirst = (s) => (/^(A|An|[A-Z][a-z]+)\b/.test(s) && !/^[A-Z][a-z]*[A-Z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+export const upperFirst = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+export const chrono = (xs) => [...xs].sort((a, b) => (a.date + (a.createdAt || '')).localeCompare(b.date + (b.createdAt || '')));
 const monthYear = (iso, month = 'short') => fmtDate(/^\d{4}-\d\d$/.test(iso || '') ? `${iso}-15` : iso, { month, year: 'numeric' });
 const listOf = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 const ideaText = (e) => clean(e.did).replace(/^(new )?idea:\s*/i, '');
