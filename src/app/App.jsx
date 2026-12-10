@@ -9,6 +9,7 @@ import Digest from './views/Digest.jsx';
 import Invention from './views/Invention.jsx';
 import Disclose from './views/Disclose.jsx';
 import WorkLog from './views/WorkLog.jsx';
+import Jobs from './views/Jobs.jsx';
 import LabPage from './views/LabPage.jsx';
 import Plan from './views/Plan.jsx';
 import { allSuggestions } from './record.js';
@@ -170,6 +171,9 @@ export default function App() {
     case 'log':
       viewEl = <WorkLog />;
       break;
+    case 'jobs':
+      viewEl = <Jobs />;
+      break;
     case 'lab':
       viewEl = <LabPage />;
       break;
@@ -185,6 +189,7 @@ export default function App() {
     ['connect', 'Files'],
     ['digest', pending ? `Confirm (${pending > 99 ? '99+' : pending})` : 'Confirm'],
     ['log', 'Work log'],
+    ['jobs', 'Jobs'],
     ['lab', 'Lab'],
   ];
   const active = { new: '', edit: '', inv: '', disclose: '', plan: 'lab' }[route] ?? route;

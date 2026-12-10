@@ -65,7 +65,7 @@ export default function Disclose({ id }) {
         <Score value={r.score} />
         <div>
           <h1>Disclose {inv.title}</h1>
-          <p className="muted small">The questions Yale Ventures asks, filled in from your record where Rheo can. Every answer can be "not sure". {status && <span className="saved">{status}</span>}</p>
+          <p className="muted small">The questions a university invention disclosure asks, filled in from your record where Rheo can. Every answer can be "not sure". {status && <span className="saved">{status}</span>}</p>
         </div>
       </div>
 

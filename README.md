@@ -14,7 +14,8 @@ The app at the link above runs the core flow on real files:
 4. **See the record.** A readiness score against the seven things a disclosure needs, each gap with its fix, a dated timeline, a contributor ledger, and a warning with the patent deadline when something was made public.
 5. **Disclose and export.** Ten plain questions, prefilled from the record, saved as you type. Download a package: a printable disclosure, a records index (CSV) and structured intake data (JSON).
 6. **Work log and slides.** Members log work in a sentence; entries tagged to an invention become dated records on it, and turn into a real PowerPoint for lab meeting.
-7. **Founding lab pilot.** The pilot page takes payment through a Stripe Payment Link.
+7. **Jobs.** The same entries become a member's job materials: a CV entry, a research summary, a cover letter paragraph, a short bio and a skills list, each one editable, copyable and downloadable. Only that person's own entries are used, and work on an invention with no disclosure package yet carries a warning to check with the PI before sharing it.
+8. **Founding lab pilot.** The pilot page takes payment through a Stripe Payment Link.
 
 No lab files handy? Choose "Try Rheo on a sample lab folder" on the first screen, or download the sample folder as a zip from the Files page and connect it like a real folder.
 
@@ -37,13 +38,14 @@ Set these in `.env.production` (all are public values):
 
 - The export follows the questions every university disclosure form asks. Yale Ventures' own form sits behind Yale sign-in, so it has not been checked field by field yet.
 - The digest email is drafted in your mail app; Rheo does not send email by itself.
+- Job materials are assembled from what was logged, sentence by sentence. Nothing is rewritten or added, so they read as well as the entries do.
 - A folder on a computer is re-read when you choose it again. Microsoft 365 folders have a "Check for new files" button.
 - In a shared lab every member can read the lab's saved data through Supabase, so the "Only me" setting is a courtesy of the app, not a lock.
 
 ### Code and tests
 
-- `src/app/` is the MVP app: `record.js` (matching, readiness, ledger), `sources.js` (folder, Microsoft 365, sample), `outputs.js` (package, slides, digest email), `store.js` (browser or Supabase), `views/`.
-- `npm test` checks the matching and readiness rules (`tests/record.test.js`).
+- `src/app/` is the MVP app: `record.js` (matching, readiness, ledger), `jobs.js` (job materials from work log entries), `sources.js` (folder, Microsoft 365, sample), `outputs.js` (package, slides, digest email), `store.js` (browser or Supabase), `views/`.
+- `npm test` checks the matching and readiness rules (`tests/record.test.js`) and the job materials (`tests/jobs.test.js`).
 - The earlier design prototype on a synthetic lab is still at [prototype.html](https://noahsafar.github.io/rheo/prototype.html), from `src/App.jsx` and friends.
 
 How we chose this design is in [docs/solution-space.md](docs/solution-space.md).

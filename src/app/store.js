@@ -17,13 +17,13 @@ export function emptyLab({ name, institution, me }) {
     institution: institution || 'Yale University',
     createdAt: new Date().toISOString(),
     joinCode: Math.random().toString(36).slice(2, 8).toUpperCase(),
-    members: [{ id: me.id, name: me.name, email: me.email || '', role: 'pi', status: 'active' }],
+    members: [{ id: me.id, name: me.name, email: me.email || '', role: 'pi', status: 'active' }], // plus position, department, since (for job materials)
     sources: [], // { id, kind: 'folder'|'onedrive'|'sample', label, connectedBy, at, count, ref? }
     files: [], // { id, sourceId, path, name, folder, ext, size, modified, created, author, webUrl }
     inventions: [], // { id, title, summary, keywords, folders, started, contributors, createdAt }
     matches: {}, // invId -> fileId -> { status: 'confirmed'|'skipped', req, owner, by, at }
     answers: {}, // invId -> disclosure answers
-    entries: [], // { id, author, date, did, result, next, worked, type, invention, visibility, createdAt }
+    entries: [], // { id, author, date, did, result, process, next, worked, type, invention, visibility, createdAt }
     exports: [], // { invId, at, by, score }
     plan: { status: 'free' }, // 'free' | 'checkout' | 'paid'
     activity: [], // short audit trail: { at, by, text }
