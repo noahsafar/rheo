@@ -15,7 +15,8 @@ export const STAGES = [
   'Ready for a partner to develop',
 ];
 
-// Sections follow the usual university invention disclosure form (Yale Ventures asks the same questions).
+// Sections follow the usual university invention disclosure form. Not yet checked field by field against
+// Yale Ventures' own form, which sits behind Yale sign-in.
 export function disclosureSections(lab, inv) {
   const a = lab.answers?.[inv.id] || {};
   const r = readiness(lab, inv);

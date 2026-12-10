@@ -3,6 +3,7 @@ import { store, uid } from '../store.js';
 import { SHARED } from '../config.js';
 import { Logo } from '../App.jsx';
 import { sampleFiles, SAMPLE_PEOPLE } from '../sources.js';
+import { sampleEntries, SAMPLE_PROFILES } from '../sampleLog.js';
 
 export default function Welcome({ me, labs, current, onSignedIn, onOpen, onSignOut, error }) {
   return (
@@ -118,7 +119,8 @@ function Labs({ me, labs, current, onOpen, onSignOut }) {
     const files = sampleFiles(sourceId);
     l.sources.push({ id: sourceId, kind: 'sample', label: 'Sample lab folder', connectedBy: me.id, at: new Date().toISOString(), count: files.length });
     l.files.push(...files);
-    for (const n of SAMPLE_PEOPLE) l.members.push({ id: uid('m_'), name: n, email: '', role: 'member', status: n === 'Priya Raman' ? 'left' : 'active' });
+    for (const n of SAMPLE_PEOPLE) l.members.push({ id: uid('m_'), name: n, email: '', role: 'member', status: n === 'Priya Raman' ? 'left' : 'active', ...SAMPLE_PROFILES[n] });
+    l.entries.push(...sampleEntries((name) => l.members.find((m) => m.name === name).id));
     return l;
   };
 

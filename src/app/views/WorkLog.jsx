@@ -19,7 +19,7 @@ const VIS = [
 
 export default function WorkLog() {
   const { lab, me, act, busy, shared } = useLab();
-  const blank = { did: '', result: '', worked: '', type: 'experiment', invention: '', visibility: 'lab', date: today(), next: '', author: me.id };
+  const blank = { did: '', result: '', worked: '', process: '', type: 'experiment', invention: '', visibility: 'lab', date: today(), next: '', author: me.id };
   const [e, setE] = useState(blank);
   const [more, setMore] = useState(false);
   const [who, setWho] = useState(me.id); // whose slides
@@ -37,7 +37,7 @@ export default function WorkLog() {
   const add = async (ev) => {
     ev.preventDefault();
     if (!e.did.trim()) return;
-    const entry = { ...e, id: uid('e_'), did: e.did.trim(), result: e.result.trim(), next: e.next.trim(), createdAt: new Date().toISOString(), author: shared ? me.id : e.author };
+    const entry = { ...e, id: uid('e_'), did: e.did.trim(), result: e.result.trim(), process: e.process.trim(), next: e.next.trim(), createdAt: new Date().toISOString(), author: shared ? me.id : e.author };
     await act((l) => {
       l.entries = [...(l.entries || []), entry];
       return l;
@@ -65,7 +65,7 @@ export default function WorkLog() {
     <div className="page">
       <div className="page-head">
         <h1>Work log</h1>
-        <p className="muted">One sentence is enough. Entries tagged to an invention become dated records on it, and turn into your lab meeting slides.</p>
+        <p className="muted">One sentence is enough. Entries turn into your lab meeting slides and your <a href="#/jobs">job materials</a>, and the ones tagged to an invention become dated records on it.</p>
       </div>
 
       <div className="two-col">
@@ -95,12 +95,16 @@ export default function WorkLog() {
             </select>
           </label>
           {!more ? (
-            <button type="button" className="link small" onClick={() => setMore(true)}>Add result, next step, type, date or who can see it</button>
+            <button type="button" className="link small" onClick={() => setMore(true)}>Add result, technique, next step, type, date or who can see it</button>
           ) : (
             <>
               <label className="field">
                 Result
                 <textarea rows={2} value={e.result} onChange={(x) => setE({ ...e, result: x.target.value })} placeholder="Linear from 0 to 20 mM, R² 0.98" />
+              </label>
+              <label className="field">
+                Technique used
+                <input value={e.process} onChange={(x) => setE({ ...e, process: x.target.value })} placeholder="Chronoamperometry, screen printing" />
               </label>
               <label className="field">
                 Next step
@@ -175,6 +179,7 @@ export default function WorkLog() {
                 {x.worked && <span className={`tag worked-${x.worked}`}>{{ yes: 'worked', partly: 'partly', no: "didn't work" }[x.worked]}</span>}
               </div>
               {x.result && <div className="small">{x.result}</div>}
+              {x.process && <div className="small muted">Technique: {x.process}</div>}
               {x.next && <div className="small muted">Next: {x.next}</div>}
               {(x.author === me.id || !shared) && <button className="link small" onClick={() => remove(x.id)}>Delete</button>}
             </li>

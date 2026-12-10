@@ -26,7 +26,7 @@ export default function LabPage() {
     }, `marked ${lab.members.find((m) => m.id === id)?.name} as ${status === 'left' ? 'having left' : 'active'}`);
 
   const appUrl = location.origin + location.pathname;
-  const invite = `Join ${lab.name} on Rheo: open ${appUrl}, create an account, and enter the lab code ${lab.joinCode}. Log what you do in a sentence and Rheo turns it into your lab meeting slides.`;
+  const invite = `Join ${lab.name} on Rheo: open ${appUrl}, create an account, and enter the lab code ${lab.joinCode}. Log what you do in a sentence and Rheo turns it into your lab meeting slides and your CV entry.`;
 
   return (
     <div className="page">
