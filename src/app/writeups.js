@@ -2,7 +2,7 @@
 // and a methods draft. Like the job materials, nothing is invented: each line is an entry, lightly arranged.
 // No browser APIs in this file, so it runs under `npm test`.
 
-import { fmtDate } from './record.js';
+import { fmtDate, isoDay } from './record.js';
 import { clean, lowerFirst, upperFirst, chrono } from './jobs.js';
 
 export const UPDATE_RANGES = [
@@ -11,7 +11,8 @@ export const UPDATE_RANGES = [
   ['30', 'Last 30 days'],
 ];
 
-const day = (d) => d.toISOString().slice(0, 10);
+// Entries are dated by the person's own calendar day, so ranges are counted in local time too.
+const day = (d) => isoDay(d.toISOString());
 const short = (iso) => fmtDate(iso, { month: 'short', day: 'numeric' });
 const projectOf = (lab, e) => lab.inventions.find((i) => i.id === e.invention)?.title || 'Other lab work';
 const outcome = (e) => (e.worked === 'no' ? ' (did not work)' : e.worked === 'partly' ? ' (partly worked)' : '');

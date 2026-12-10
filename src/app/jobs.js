@@ -4,7 +4,7 @@
 // so the output is only as good as what was logged.
 // No browser APIs in this file, so it runs under `npm test`.
 
-import { tokens, stem, fmtDate } from './record.js';
+import { tokens, stem, fmtDate, isoDay } from './record.js';
 
 export const JOB_KINDS = [
   { id: 'cv', label: 'CV entry', file: 'CV entry', about: 'Your position, then bullets on what you achieved and the skills you used. Paste it under Research experience.' },
@@ -55,7 +55,8 @@ export function jobProfile(lab, member) {
 export function jobEntries(lab, memberId, range = 'any', now = new Date()) {
   const mine = (lab.entries || []).filter((e) => e.author === memberId);
   if (range === 'any') return chrono(mine);
-  const from = new Date(now.getTime() - Number(range) * 86400000).toISOString().slice(0, 10);
+  // Entries are dated by the person's own calendar day, so the range is counted in local time too.
+  const from = isoDay(new Date(now.getTime() - Number(range) * 86400000).toISOString());
   return chrono(mine.filter((e) => e.date >= from));
 }
 
