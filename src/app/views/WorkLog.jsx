@@ -1,15 +1,21 @@
 import { useState } from 'react';
 import { useLab } from '../App.jsx';
-import { uid, today } from '../util.js';
+import { uid, today, safeName } from '../util.js';
 import { fmtDate } from '../record.js';
 import { makeSlides } from '../outputs.js';
-import { MemberSelect } from './bits.jsx';
+import { MemberSelect, Draft } from './bits.jsx';
+import { UPDATE_RANGES, updateEntries, weeklyUpdate, updateMailto, methodEntries, methodsDraft } from '../writeups.js';
 
 const TYPES = [
   ['experiment', 'Experiment'],
   ['idea', 'New idea'],
   ['protocol', 'Protocol change'],
   ['note', 'Note'],
+];
+const OUTS = [
+  ['slides', 'Lab meeting slides'],
+  ['update', 'Weekly update'],
+  ['methods', 'Methods draft'],
 ];
 const VIS = [
   ['lab', 'Whole lab'],
@@ -25,6 +31,7 @@ export default function WorkLog() {
   const [who, setWho] = useState(me.id); // whose slides
   const [picked, setPicked] = useState(null);
   const [making, setMaking] = useState(false);
+  const [out, setOut] = useState('slides'); // what to make from the entries
 
   // The lab from context already holds only the entries this person may see.
   const entries = [...(lab.entries || [])].sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
@@ -133,19 +140,26 @@ export default function WorkLog() {
           <button className="btn primary" disabled={busy || !e.did.trim()}>Save entry</button>
         </form>
 
-        <section className="card">
-          <h2>Lab meeting slides</h2>
-          <p className="muted small">A real PowerPoint: a summary slide, one slide per entry, and open questions. Pick the entries to cover.</p>
+        <section className="card outputs">
+          <h2>From your entries</h2>
+          <div className="tabs" role="group" aria-label="What to make from entries">
+            {OUTS.map(([k, v]) => (
+              <button type="button" key={k} className={out === k ? 'on' : ''} aria-pressed={out === k} onClick={() => setOut(k)}>{v}</button>
+            ))}
+          </div>
           {!shared && lab.members.length > 1 && (
             <label className="field">
-              Whose slides
+              {out === 'slides' ? 'Whose slides' : 'Whose entries'}
               <MemberSelect members={lab.members} value={who} onChange={(v) => { setWho(v || me.id); setPicked(null); }} empty="Mine" />
             </label>
           )}
-          {slideSource.length === 0 ? (
+          {out === 'update' && <Update lab={lab} member={lab.members.find((m) => m.id === who) || me} />}
+          {out === 'methods' && <Methods lab={lab} member={lab.members.find((m) => m.id === who) || me} />}
+          {out !== 'slides' ? null : slideSource.length === 0 ? (
             <p className="small muted">No entries yet. Log a few and your slides appear here.</p>
           ) : (
             <>
+              <p className="muted small">A real PowerPoint: a summary slide, one slide per entry, and open questions. Pick the entries to cover.</p>
               <ul className="pick">
                 {slideSource.slice(0, 20).map((x) => (
                   <li key={x.id}>
@@ -161,6 +175,7 @@ export default function WorkLog() {
               </button>
             </>
           )}
+          <p className="small muted">The same entries are also your <a href="#/jobs">job materials</a>.</p>
         </section>
       </div>
 
@@ -187,5 +202,62 @@ export default function WorkLog() {
         </ul>
       </section>
     </div>
+  );
+}
+
+// An update for the PI, written from what the person logged, opened as an email they send themselves.
+function Update({ lab, member }) {
+  const [days, setDays] = useState('7');
+  const { from, to, entries, kept } = updateEntries(lab, member.id, days);
+  const u = weeklyUpdate({ lab, member, entries, from, to });
+  return (
+    <>
+      <p className="muted small">An update for the PI, written from what was logged. It opens as an email in your own mail app, and nothing is sent until you press send.</p>
+      <label className="field">
+        Covering
+        <select value={days} onChange={(e) => setDays(e.target.value)}>
+          {UPDATE_RANGES.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+      </label>
+      {!u ? (
+        <p className="small muted">Nothing logged in the {UPDATE_RANGES.find((r) => r[0] === days)[1].toLowerCase()}{kept ? ', apart from "Only me" entries' : ''}. Log what you did and the update writes itself.</p>
+      ) : (
+        <Draft key={`${member.id}|${days}`} text={u.text} fileName={`${safeName(member.name)} - weekly update.txt`} mailto={(v) => updateMailto(v, lab, member)}>
+          <p className="muted small">
+            Built from {entries.length} {entries.length === 1 ? 'entry' : 'entries'}. Check "Next" before you send.
+            {kept > 0 ? ` ${kept} "Only me" ${kept === 1 ? 'entry was' : 'entries were'} left out.` : ''}
+          </p>
+        </Draft>
+      )}
+    </>
+  );
+}
+
+// A methods draft from entries that name a technique or record a protocol change.
+function Methods({ lab, member }) {
+  const [project, setProject] = useState('all');
+  const mine = (lab.entries || []).filter((e) => e.author === member.id);
+  const all = methodEntries(mine);
+  const projects = [...new Set(all.map((e) => e.invention || ''))];
+  const pick = project === 'all' || projects.includes(project) ? project : 'all';
+  const text = methodsDraft({ lab, member, entries: mine, project: pick });
+  if (!all.length)
+    return <p className="small muted">No methods yet. Add "Technique used" to an entry, or log a "Protocol change", and the methods draft builds up here.</p>;
+  return (
+    <>
+      <p className="muted small">What was done, grouped by technique, with what did not work kept underneath. A start for a methods section or a protocol to hand on.</p>
+      {projects.length > 1 && (
+        <label className="field">
+          Project
+          <select value={pick} onChange={(e) => setProject(e.target.value)}>
+            <option value="all">All projects</option>
+            {projects.map((id) => <option key={id} value={id}>{lab.inventions.find((i) => i.id === id)?.title || 'Other lab work'}</option>)}
+          </select>
+        </label>
+      )}
+      <Draft key={`${member.id}|${pick}`} text={text} fileName={`${safeName(member.name)} - methods draft.txt`}>
+        <p className="muted small">Check reagents, amounts and instruments against your notebook. Rheo only knows what the entries say.</p>
+      </Draft>
+    </>
   );
 }
