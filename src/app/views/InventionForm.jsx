@@ -86,11 +86,11 @@ export default function InventionForm({ id }) {
       <form className="card form" onSubmit={save}>
         <label className="field">
           What do you call it?
-          <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Sweat lactate patch" autoFocus={!existing} />
+          <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Sweat lactate patch" data-demo="Sweat lactate patch" autoFocus={!existing} />
         </label>
         <label className="field">
           <span>In a sentence, what is it? <span className="muted">(optional)</span></span>
-          <textarea rows={2} value={summary} onChange={(e) => setSummary(e.target.value)} placeholder="A wearable patch that measures lactate in sweat continuously." />
+          <textarea rows={2} value={summary} onChange={(e) => setSummary(e.target.value)} placeholder="A wearable patch that measures lactate in sweat continuously." data-demo="A wearable patch that measures lactate in sweat continuously." />
         </label>
         <div className="field">
           <label htmlFor="kw">Words Rheo should look for in file and folder names</label>

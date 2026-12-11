@@ -82,7 +82,7 @@ export default function Disclose({ id }) {
           <input value={a.title ?? inv.title} onChange={(e) => set({ title: e.target.value })} />
         </Q>
         <Q n="2" title="What is it, and what problem does it solve?" hint="Plain words are fine. Two or three sentences.">
-          <textarea rows={4} value={a.summary ?? inv.summary ?? ''} onChange={(e) => set({ summary: e.target.value })} />
+          <textarea rows={4} value={a.summary ?? inv.summary ?? ''} onChange={(e) => set({ summary: e.target.value })} data-demo="A printed patch that reads lactate from sweat during exercise." />
         </Q>
         <Q n="3" title="Why is it better than what exists today?">
           <textarea rows={3} value={a.advantages || ''} onChange={(e) => set({ advantages: e.target.value })} />
