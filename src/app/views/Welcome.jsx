@@ -68,7 +68,7 @@ function SignIn({ onSignedIn }) {
       {(!SHARED || mode === 'new') && (
         <label className="field">
           Your name
-          <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Elena Marsh" autoComplete="name" autoFocus />
+          <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Mandy Chen" data-demo="Mandy Chen" autoComplete="name" autoFocus />
         </label>
       )}
       <label className="field">
@@ -153,7 +153,7 @@ function Labs({ me, labs, current, onOpen, onSignOut }) {
         <h2>{labs.length ? 'Set up another lab' : 'Set up your lab'}</h2>
         <label className="field">
           Lab name
-          <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Marsh Lab" autoFocus={!labs.length} />
+          <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Chen Lab" data-demo="Chen Lab" autoFocus={!labs.length} />
         </label>
         <label className="field">
           Institution

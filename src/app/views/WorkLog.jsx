@@ -88,7 +88,7 @@ export default function WorkLog() {
           )}
           <label className="field">
             What did you do?
-            <textarea required rows={2} value={e.did} onChange={(x) => setE({ ...e, did: x.target.value })} placeholder="Ran lactate calibration on the new electrodes" />
+            <textarea required rows={2} value={e.did} onChange={(x) => setE({ ...e, did: x.target.value })} placeholder="Ran lactate calibration on the new electrodes" data-demo="Ran lactate calibration on the rev D electrodes" />
           </label>
           <div className="seg" role="radiogroup" aria-label="Did it work?">
             <span className="small muted">Did it work?</span>
@@ -109,11 +109,11 @@ export default function WorkLog() {
             <>
               <label className="field">
                 Result
-                <textarea rows={2} value={e.result} onChange={(x) => setE({ ...e, result: x.target.value })} placeholder="Linear from 0 to 20 mM, R² 0.98" />
+                <textarea rows={2} value={e.result} onChange={(x) => setE({ ...e, result: x.target.value })} placeholder="Linear from 0 to 20 mM, R² 0.98" data-demo="Linear from 0 to 20 mM, R² 0.98" />
               </label>
               <label className="field">
                 Technique used
-                <input value={e.process} onChange={(x) => setE({ ...e, process: x.target.value })} placeholder="Chronoamperometry, screen printing" />
+                <input value={e.process} onChange={(x) => setE({ ...e, process: x.target.value })} placeholder="Chronoamperometry, screen printing" data-demo="Chronoamperometry, screen printing" />
               </label>
               <label className="field">
                 Next step
@@ -173,7 +173,7 @@ export default function WorkLog() {
                 ))}
               </ul>
               <button className="btn primary" disabled={!chosen.length || making} onClick={slides}>
-                {making ? 'Making slides…' : `Download slides (${chosen.length} entries)`}
+                {making ? 'Making slides…' : `Download slides (${chosen.length} ${chosen.length === 1 ? 'entry' : 'entries'})`}
               </button>
             </>
           )}

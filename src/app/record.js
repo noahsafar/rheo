@@ -116,7 +116,7 @@ export const isoDay = (iso) => {
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // Guess who made a file: an author from Microsoft 365, or the member whose name sits closest to the file in its path.
-// The top folder is skipped because it usually carries the lab's own name ("Marsh Lab"), which would credit the PI for everything.
+// The top folder is skipped because it usually carries the lab's own name ("Chen Lab"), which would credit the PI for everything.
 export function guessOwner(file, members) {
   if (file.author) {
     const a = file.author.toLowerCase();
